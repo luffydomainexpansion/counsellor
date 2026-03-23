@@ -52,7 +52,7 @@ export default function App() {
           "Authorization": `Bearer ${API_KEY}`
         },
         body: JSON.stringify({
-          model: "gpt-4o",
+          model: "gpt-5.4-nano",
           temperature: 0.3,
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
@@ -220,7 +220,7 @@ export default function App() {
           )}
 
           <div style={{textAlign:"center",marginTop:40,fontSize:11,color:"#B8B5AC",fontFamily:"'DM Mono',monospace",lineHeight:1.7}}>
-            Built for Kaya Guides · Powered by GPT-4o<br/>
+            Built for Kaya Guides · Powered by GPT-5.4-nano<br/>
             Counsellor Co-pilot · Step-by-Step Programme Support
           </div>
 
