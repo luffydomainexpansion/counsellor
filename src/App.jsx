@@ -26,32 +26,34 @@ const SAMPLE = {
   notes: `Priya was notably quieter than usual this week. She had watched the video on behavioural activation but said she found it "too hard to try." She mentioned she has been staying in bed until noon most days and hasn't been doing her daily activity log. She seemed tearful when discussing her family situation and said she feels like a burden. She engaged when I asked about small wins — mentioned she made tea for herself yesterday which she felt good about. She confirmed she wants to continue the programme.`
 };
 
-export default function App() {
-  const [apiKey, setApiKey]     = useState("");
-  const [keySaved, setKeySaved] = useState(false);
-  const [showKey, setShowKey]   = useState(false);
-  const [name, setName]         = useState("");
-  const [week, setWeek]         = useState(3);
-  const [notes, setNotes]       = useState("");
-  const [result, setResult]     = useState(null);
-  const [loading, setLoading]   = useState(false);
-  const [error, setError]       = useState(null);
-  const [copied, setCopied]     = useState(false);
+const API_KEY = import.meta.env.VITE_OPENAI_KEY;
 
-  function saveKey() {
-    if (apiKey.trim().startsWith("sk-")) { setKeySaved(true); setError(null); }
-    else setError("Key should start with sk-  — paste your OpenAI key.");
-  }
+export default function App() {
+  const [name, setName]       = useState("");
+  const [week, setWeek]       = useState(3);
+  const [notes, setNotes]     = useState("");
+  const [result, setResult]   = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError]     = useState(null);
+  const [copied, setCopied]   = useState(false);
 
   async function generate() {
-    if (!notes.trim() || !keySaved) return;
+    if (!notes.trim()) return;
+    if (!API_KEY) {
+      setError("API key not configured. Add VITE_OPENAI_KEY to your .env file.");
+      return;
+    }
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey.trim()}` },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${API_KEY}`
+        },
         body: JSON.stringify({
-          model: "gpt-4o", temperature: 0.3,
+          model: "gpt-4o",
+          temperature: 0.3,
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: `Participant first name: ${name.trim() || "Not provided"}\nProgramme week: ${week} of 8\n\nGuide session notes:\n${notes}` }
@@ -63,7 +65,7 @@ export default function App() {
       const raw = (data.choices?.[0]?.message?.content || "").replace(/```json|```/g, "").trim();
       setResult(JSON.parse(raw));
     } catch (e) {
-      setError(e.message || "Failed to generate. Check your API key and try again.");
+      setError(e.message || "Failed to generate. Please try again.");
     } finally { setLoading(false); }
   }
 
@@ -123,35 +125,6 @@ export default function App() {
 
         <div style={{maxWidth:760,margin:"0 auto",padding:"28px 20px 60px"}}>
 
-          {/* API Key card */}
-          <div className="card" style={{marginBottom:14,borderColor:keySaved?"#BBF7D0":"#E5E2DA"}}>
-            <label className="lbl">OpenAI API key</label>
-            {keySaved ? (
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10}}>
-                <div style={{display:"inline-flex",alignItems:"center",gap:6,background:"#EDFAF3",border:"1px solid #6EE7B7",color:"#065F46",padding:"6px 12px",borderRadius:6,fontSize:12,fontFamily:"'DM Mono',monospace"}}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="#10B981"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                  Key saved for this session
-                </div>
-                <button className="btng" style={{padding:"5px 12px",fontSize:12}} onClick={()=>{setKeySaved(false);setApiKey("");}}>Change</button>
-              </div>
-            ) : (
-              <>
-                <div style={{position:"relative",display:"flex",alignItems:"center",marginBottom:10}}>
-                  <input className="inp" type={showKey?"text":"password"} value={apiKey}
-                    onChange={e=>setApiKey(e.target.value)} onKeyDown={e=>e.key==="Enter"&&saveKey()}
-                    placeholder="sk-..." style={{paddingRight:64,fontFamily:"'DM Mono',monospace",fontSize:12,letterSpacing:"0.04em"}}/>
-                  <button onClick={()=>setShowKey(v=>!v)} style={{position:"absolute",right:12,fontSize:11,fontFamily:"'DM Mono',monospace",color:"#9B9890",cursor:"pointer",background:"none",border:"none"}}>
-                    {showKey?"hide":"show"}
-                  </button>
-                </div>
-                <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-                  <button className="btnp" style={{padding:"8px 18px",fontSize:13}} onClick={saveKey}>Save key</button>
-                  <span style={{fontSize:12,color:"#B8B5AC"}}>Stored in memory only · never sent anywhere except OpenAI</span>
-                </div>
-              </>
-            )}
-          </div>
-
           {/* Input card */}
           <div className="card" style={{marginBottom:18}}>
             <div className="twoc" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20,marginBottom:22}}>
@@ -176,12 +149,11 @@ export default function App() {
               <div style={{fontSize:12,color:"#B8B5AC",marginTop:5}}>More detail → more accurate risk assessment and follow-up message.</div>
             </div>
             <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
-              <button className="btnp" onClick={generate} disabled={loading||!notes.trim()||!keySaved}>
+              <button className="btnp" onClick={generate} disabled={loading||!notes.trim()}>
                 {loading?<span>Generating<span className="da"/></span>:"Generate co-pilot summary →"}
               </button>
               <button className="btng" onClick={loadSample}>Load sample</button>
               {result&&<button className="btng" onClick={reset}>Clear</button>}
-              {!keySaved&&<span style={{fontSize:12,color:"#F59E0B",fontFamily:"'DM Mono',monospace"}}>↑ save your API key first</span>}
             </div>
           </div>
 
